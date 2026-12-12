@@ -1,96 +1,51 @@
-#include <stdio.h>
-#include <string.h>
+def crcDivision(data, generator):
+    data = list(data)
+    genLen = len(generator)
 
-void crcDivision(char data[], char generator[],
-                 int dataLen, int genLen)
-{
-    int i, j;
+    for i in range(len(data) - genLen + 1):
+        if data[i] == '1':
+            for j in range(genLen):
+                data[i + j] = '0' if data[i + j] == generator[j] else '1'
 
-    for (i = 0; i <= dataLen - genLen; i++)
-    {
-        if (data[i] == '1')
-        {
-            for (j = 0; j < genLen; j++)
-            {
-                data[i + j] =
-                    (data[i + j] == generator[j]) ? '0' : '1';
-            }
-        }
-    }
-}
+    return ''.join(data)
 
-int main()
-{
-    char generator[50], message[150];
-    char temp[150], received[150];
-    int msgLen, genLen, i, error = 0;
 
-    printf("Enter the generator polynomial:\n");
-    scanf("%49s", generator);
+generator = input("Enter the generator polynomial:\n")
+message = input("Enter the message:\n")
 
-    genLen = strlen(generator);
+msgLen = len(message)
+genLen = len(generator)
 
-    printf("Enter the message:\n");
-    scanf("%99s", message);
+# Append zeros
+temp = message + '0' * (genLen - 1)
 
-    msgLen = strlen(message);
+print("Message appended with zeros:")
+print(temp)
 
-    // Append zeros
-    strcpy(temp, message);
+# Perform CRC division
+temp = crcDivision(temp, generator)
 
-    for (i = 0; i < genLen - 1; i++)
-    {
-        temp[msgLen + i] = '0';
-    }
+# Display checksum
+checksum = temp[msgLen:]
 
-    temp[msgLen + genLen - 1] = '\0';
+print("Checksum:")
+print(checksum)
 
-    printf("Message appended with zeros:\n%s\n", temp);
+# Append checksum
+message = message + checksum
 
-    // Perform CRC division
-    crcDivision(temp, generator, strlen(temp), genLen);
+print("Message with checksum appended:")
+print(message)
 
-    // Display checksum
-    printf("Checksum:\n");
+# Receiver side
+received = input("Enter the received message:\n")
 
-    for (i = msgLen; i < msgLen + genLen - 1; i++)
-    {
-        printf("%c", temp[i]);
-    }
+temp = crcDivision(received, generator)
 
-    // Append checksum to original message
-    for (i = msgLen; i < msgLen + genLen - 1; i++)
-    {
-        message[i] = temp[i];
-    }
+# Check remainder
+remainder = temp[-(genLen - 1):]
 
-    message[msgLen + genLen - 1] = '\0';
-
-    printf("\nMessage with checksum appended:\n%s\n", message);
-
-    // Receiver side
-    printf("Enter the received message:\n");
-    scanf("%149s", received);
-
-    strcpy(temp, received);
-
-    crcDivision(temp, generator, strlen(temp), genLen);
-
-    // Check remainder
-    for (i = strlen(received) - genLen + 1;
-         i < strlen(received); i++)
-    {
-        if (temp[i] != '0')
-        {
-            error = 1;
-            break;
-        }
-    }
-
-    if (error == 0)
-        printf("Received polynomial is error-free\n");
-    else
-        printf("Received polynomial contains error\n");
-
-    return 0;
-}
+if '1' not in remainder:
+    print("Received polynomial is error-free")
+else:
+    print("Received polynomial contains error")
